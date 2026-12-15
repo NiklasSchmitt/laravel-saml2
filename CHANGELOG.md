@@ -10,6 +10,8 @@ history of the upstream package; the fork starts with 2.5.1.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
 ### Removed
 - **Breaking:** The `sls` route no longer accepts `POST`, only `GET` (as before 2.5.1). It was added in 2.5.1 (taken from scaler-tech/laravel-saml2),
   but php-saml reads the logout message only from the query string, so a message in the body of a POST (HTTP-POST binding) was never processed.
@@ -276,7 +278,8 @@ here starts the changelog of the origin package
 - Replaced underscores with dots in routes
 - Minor refactoring, formatting
 
-[Unreleased]: https://github.com/NiklasSchmitt/laravel-saml2/compare/2.6.0...HEAD
+[Unreleased]: https://github.com/NiklasSchmitt/laravel-saml2/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/NiklasSchmitt/laravel-saml2/compare/2.6.0...3.0.0
 [2.6.0]: https://github.com/NiklasSchmitt/laravel-saml2/compare/2.5.2...2.6.0
 [2.5.2]: https://github.com/NiklasSchmitt/laravel-saml2/compare/2.5.1...2.5.2
 [2.5.1]: https://github.com/NiklasSchmitt/laravel-saml2/commit/106b308
