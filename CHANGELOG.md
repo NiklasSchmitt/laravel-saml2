@@ -10,6 +10,14 @@ history of the upstream package; the fork starts with 2.5.1.
 
 ## [Unreleased]
 
+### Removed
+- **Breaking:** Laravel 11 is no longer supported (`illuminate/*` `^12.0 || ^13.0`, Testbench `^10.0 || ^11.0` in the tests). Composer 2.9
+  and later blocks every Laravel 11 release because of unpatched security advisories. Whoever uses Laravel 11 stays on 2.x.
+
+### Changed
+- Requires `onelogin/php-saml` `^4.6.0` (was `^4.3.1`): 4.4 and later use xmlseclibs 4 (security fixes), reject weak encryption by default and read
+  an encrypted NameID inside an encrypted assertion, which 4.3 could not.
+
 ## [2.6.0] - 2026-10-27
 
 ### Changed
@@ -54,8 +62,8 @@ First release of the fork. It is no longer a drop-in replacement of 24slides/lar
   renamed to `2026_03_17_create_saml2_tenants_table.php` and `2026_03_18_add_index_to_saml2_tenants_table.php` and are anonymous
   classes. An existing installation has already created the table: do not run the create migration again (mark it as run), run the
   index migration.
-- The `sls` route accepts `POST` besides `GET`, so a logout request of the IdP that uses the POST binding is handled
-  (taken from scaler-tech/laravel-saml2).
+- The `sls` route accepts `POST` besides `GET` (taken from scaler-tech/laravel-saml2). php-saml reads the logout message only from the
+  query string, so a message in the body of the POST (HTTP-POST binding) is still not processed.
 - Refactored the code base: `declare(strict_types=1)`, typed signatures, constructor promotion, `OneLoginBuilder::bootstrap(Tenant $tenant)`
   replaces `withTenant()->bootstrap()`. `Auth` and `OneLogin_Saml2_Auth` are bound per request instead of being singletons.
 - The README is reduced to a pointer to the documentation of 24Slides, the license names the new copyright holder.
