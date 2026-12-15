@@ -19,12 +19,12 @@ class OneLoginBuilder
 
     public function bootstrap(Tenant $tenant): void
     {
-        if ($this->app['config']->get('saml2.proxyVars', false)) {
+        if (config('saml2.proxyVars', false)) {
             OneLoginUtils::setProxyVars(true);
         }
 
-        if ($this->app['config']->get('saml2.serverPort')) {
-            OneLoginUtils::setSelfPort($this->app['config']->get('saml2.serverPort'));
+        if (config('saml2.serverPort')) {
+            OneLoginUtils::setSelfPort(config('saml2.serverPort'));
         }
 
         $this->app->instance(Tenant::class, $tenant);
@@ -38,7 +38,7 @@ class OneLoginBuilder
 
     protected function makeOneLoginAuth(Container $app, Tenant $tenant): OneLoginAuth
     {
-        $config = $app['config']['saml2'];
+        $config = config('saml2');
 
         $this->setConfigDefaultValues($config, $tenant);
 
@@ -49,11 +49,20 @@ class OneLoginBuilder
             'x509cert' => $tenant->idp_x509_cert,
         ];
 
+        // rollover: while the identity provider replaces its signing certificate, a signature of either one is valid
+        // (php-saml checks the signature against every certificate of x509certMulti.signing and then ignores x509cert)
+        if ($tenant->idp_x509_cert_next) {
+            $config['idp']['x509certMulti'] = ['signing' => [$tenant->idp_x509_cert, $tenant->idp_x509_cert_next]];
+        }
+
         $config['sp']['NameIDFormat'] = $this->resolveNameIdFormatPrefix($tenant->name_id_format);
 
         return new OneLoginAuth($config);
     }
 
+    /**
+     * @param array<mixed> $config
+     */
     protected function setConfigDefaultValues(array &$config, Tenant $tenant): void
     {
         foreach ($this->configDefaultValues($tenant) as $key => $default) {
@@ -63,6 +72,9 @@ class OneLoginBuilder
         }
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function configDefaultValues(Tenant $tenant): array
     {
         return [

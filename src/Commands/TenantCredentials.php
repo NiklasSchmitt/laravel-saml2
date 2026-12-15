@@ -12,7 +12,7 @@ use NiklasSchmitt\Saml2\Repositories\TenantRepository;
  */
 class TenantCredentials extends \Illuminate\Console\Command
 {
-    use RendersTenants;
+    use RendersTenants, ReadsInput;
 
     /**
      * The name and signature of the console command.
@@ -52,8 +52,7 @@ class TenantCredentials extends \Illuminate\Console\Command
      */
     public function handle()
     {
-        if(!$tenant = $this->tenants->findById($this->argument('id'))) {
-            $this->error('Cannot find a tenant #' . $this->argument('id'));
+        if(!$tenant = $this->tenantOfIdArgument()) {
             return;
         }
 

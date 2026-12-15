@@ -54,13 +54,7 @@ class CommandEdgeCasesTest extends TestCase
     {
         $this->artisan('saml2:create-tenant', $this->tenantOptions(['--metadata' => 'homepage:https://example.org/path']))->assertExitCode(0);
 
-        $stored = Tenant::sole()->metadata;
-
-        if (($stored['homepage'] ?? null) !== 'https://example.org/path') {
-            $this->markTestIncomplete('Known problem: ConsoleHelper::stringToArray() splits at every ":" and keeps only the part up to the second one ("' . ($stored['homepage'] ?? '') . '").');
-        }
-
-        $this->assertSame('https://example.org/path', $stored['homepage']);
+        $this->assertSame('https://example.org/path', Tenant::sole()->metadata['homepage']);
     }
 
     public function test_an_empty_option_does_not_clear_a_value_on_update(): void

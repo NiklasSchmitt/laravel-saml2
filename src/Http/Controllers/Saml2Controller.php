@@ -25,7 +25,7 @@ class Saml2Controller extends Controller
      *
      * @param Auth $auth
      *
-     * @return \Illuminate\Support\Facades\Response
+     * @return \Illuminate\Http\Response
      *
      * @throws OneLoginError
      */
@@ -109,7 +109,7 @@ class Saml2Controller extends Controller
     /**
      * Initiate a login request.
      *
-     * @param Illuminate\Http\Request $request
+     * @param Request $request
      * @param Auth $auth
      *
      * @return RedirectResponse
@@ -120,13 +120,13 @@ class Saml2Controller extends Controller
     {
         $redirectUrl = $auth->getTenant()->relay_state_url ?: config('saml2.loginRoute');
 
-        return $this->redirectAway($auth->login($request->query('returnTo', $redirectUrl), stay: true));
+        return $this->redirectAway($auth->login($this->queryString($request, 'returnTo', $redirectUrl), stay: true));
     }
 
     /**
      * Initiate a logout request.
      *
-     * @param Illuminate\Http\Request $request
+     * @param Request $request
      * @param Auth $auth
      *
      * @return RedirectResponse
@@ -136,9 +136,9 @@ class Saml2Controller extends Controller
     public function logout(Request $request, Auth $auth)
     {
         return $this->redirectAway($auth->logout(
-            $request->query('returnTo'),
-            $request->query('nameId'),
-            $request->query('sessionIndex'),
+            $this->queryString($request, 'returnTo'),
+            $this->queryString($request, 'nameId'),
+            $this->queryString($request, 'sessionIndex'),
             stay: true
         ));
     }
@@ -146,16 +146,29 @@ class Saml2Controller extends Controller
     /**
      * Redirects to the IdP with the headers php-saml sends with its own redirect.
      */
-    protected function redirectAway(string $url): RedirectResponse
+    protected function redirectAway(?string $url): RedirectResponse
     {
-        return redirect()->away($url)->withHeaders([
+        // php-saml returns the URL when it is told to stay
+        return redirect()->away($url ?? throw new \LogicException('php-saml did not return a URL.'))->withHeaders([
             'Pragma' => 'no-cache',
             'Cache-Control' => 'no-cache, must-revalidate',
         ]);
     }
 
     /**
+     * A value of the query string if it is a string (it is an array for "?returnTo[]=x", which php-saml can not use).
+     */
+    protected function queryString(Request $request, string $key, ?string $default = null): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? $value : $default;
+    }
+
+    /**
      * Logs and flashes the errors and redirects to the error route.
+     *
+     * @param array<int|string, string> $errors
      */
     protected function redirectWithErrors(Auth $auth, array $errors, ?string $error): RedirectResponse
     {

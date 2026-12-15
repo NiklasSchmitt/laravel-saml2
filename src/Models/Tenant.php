@@ -12,17 +12,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property int $id
  * @property string $uuid
- * @property string $key
+ * @property string|null $key
  * @property string $idp_entity_id
  * @property string $idp_login_url
  * @property string $idp_logout_url
  * @property string $idp_x509_cert
- * @property string $relay_state_url
+ * @property string|null $idp_x509_cert_next
+ * @property string|null $relay_state_url
  * @property string $name_id_format
- * @property array $metadata
+ * @property array<int|string, string> $metadata
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
- * @property \Carbon\Carbon $deleted_at
+ * @property \Carbon\Carbon|null $deleted_at
  *
  * @package NiklasSchmitt\Saml2\Models
  */
@@ -40,7 +41,7 @@ class Tenant extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'uuid',
@@ -49,6 +50,7 @@ class Tenant extends Model
         'idp_login_url',
         'idp_logout_url',
         'idp_x509_cert',
+        'idp_x509_cert_next',
         'relay_state_url',
         'name_id_format',
         'metadata'
@@ -57,7 +59,7 @@ class Tenant extends Model
     /**
      * The attributes that should be cast to native types.
      *
-     * @var array
+     * @var array<string, string>
      */
     protected $casts = [
         'metadata' => 'array',

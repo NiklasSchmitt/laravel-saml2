@@ -42,7 +42,7 @@ class Auth
      * authenticated (here in saml2). That would be true when the assertion was received this request.
      *
      * @param string|null $returnTo The target URL the user should be returned to after login.
-     * @param array $parameters Extra parameters to be added to the GET
+     * @param array<string, mixed> $parameters Extra parameters to be added to the GET
      * @param bool $forceAuthn When true the AuthNReuqest will set the ForceAuthn='true'
      * @param bool $isPassive When true the AuthNReuqest will set the Ispassive='true'
      * @param bool $stay True if we want to stay (returns the url string) False to redirect
@@ -94,7 +94,7 @@ class Auth
     /**
      * Process the SAML Response sent by the IdP.
      *
-     * @return array|null
+     * @return array<int|string, string>|null
      *
      * @throws OneLoginError
      * @throws \OneLogin\Saml2\ValidationError
@@ -124,7 +124,7 @@ class Auth
      *
      * @param bool $retrieveParametersFromServer
      *
-     * @return array
+     * @return array<int|string, string>
      *
      * @throws \OneLogin\Saml2\Error
      */
@@ -181,9 +181,9 @@ class Auth
      *
      * @see \OneLogin_Saml2_Auth::getLastErrorReason()
      *
-     * @return string
+     * @return string|null null if no error occurred
      */
-    public function getLastErrorReason(): string
+    public function getLastErrorReason(): ?string
     {
         return $this->base->getLastErrorReason();
     }

@@ -52,6 +52,22 @@ class OneLoginBuilderTest extends TestCase
         $this->assertNotEmpty($settings['x509cert']);
     }
 
+    public function test_without_a_second_certificate_only_the_first_one_is_configured(): void
+    {
+        $settings = $this->settings();
+
+        $this->assertArrayNotHasKey('x509certMulti', $settings);
+    }
+
+    public function test_a_second_certificate_is_configured_next_to_the_first_one_for_the_signature_check(): void
+    {
+        $next = Utils::formatCert(self::samlKeyPair('idp-new')['cert'], false);
+        $settings = $this->settings(['idp_x509_cert_next' => $next]);
+
+        $this->assertSame([Utils::formatCert($settings['tenant']->idp_x509_cert), Utils::formatCert($next)], $settings['x509certMulti']['signing']);
+        $this->assertNotEmpty($settings['x509cert'], 'the first certificate stays the certificate of the tenant');
+    }
+
     public function test_the_urls_of_the_service_provider_default_to_the_routes_of_the_tenant(): void
     {
         $settings = $this->settings();

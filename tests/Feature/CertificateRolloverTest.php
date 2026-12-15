@@ -11,9 +11,10 @@ use OneLogin\Saml2\Auth as OneLoginAuth;
 use OneLogin\Saml2\Utils;
 
 /**
- * An identity provider replaces its signing certificate. A tenant stores ONE certificate (idp_x509_cert), so a response
- * signed with the new key is refused until the tenant is updated: there is no overlap in which both are valid. php-saml
- * can do it (idp.x509certMulti); the package does not hand that on yet (see the open points of the project).
+ * An identity provider replaces its signing certificate. A tenant has the certificate (idp_x509_cert) and an optional
+ * second one (idp_x509_cert_next): while both are set, a response signed with either key is accepted (php-saml
+ * idp.x509certMulti), so the identity provider can switch without a gap. Without the second certificate a response
+ * signed with the new key is refused.
  */
 class CertificateRolloverTest extends TestCase
 {
@@ -48,6 +49,65 @@ class CertificateRolloverTest extends TestCase
             ->assertRedirect('http://localhost/error');
 
         $this->assertCount(1, Event::dispatched(SignedIn::class));
+    }
+
+    private function setNextCertificate(): void
+    {
+        $this->tenant->forceFill(['idp_x509_cert_next' => Utils::formatCert(self::samlKeyPair('idp-new')['cert'], false)])->save();
+    }
+
+    public function test_with_a_second_certificate_the_old_and_the_new_key_are_accepted(): void
+    {
+        $this->setNextCertificate();
+
+        foreach (['idp', 'idp-new'] as $signer) {
+            $this->postAcs($this->tenant->uuid, $this->samlResponseXml('jdoe', ['encrypt' => false, 'sign' => $signer]))
+                ->assertRedirect('http://localhost/dashboard');
+        }
+
+        $this->assertCount(2, Event::dispatched(SignedIn::class));
+    }
+
+    public function test_with_a_second_certificate_a_stranger_is_still_refused(): void
+    {
+        $this->setNextCertificate();
+
+        $this->postAcs($this->tenant->uuid, $this->samlResponseXml('jdoe', ['encrypt' => false, 'sign' => 'attacker']))
+            ->assertRedirect('http://localhost/error');
+
+        Event::assertNotDispatched(SignedIn::class);
+    }
+
+    public function test_the_whole_rollover_with_the_commands(): void
+    {
+        $id = $this->tenant->id;
+        $accepted = fn (string $signer): bool => $this->postAcs($this->tenant->uuid, $this->samlResponseXml('jdoe', ['encrypt' => false, 'sign' => $signer]))
+            ->headers->get('Location') === 'http://localhost/dashboard';
+
+        // 1. before: only the old key
+        $this->assertTrue($accepted('idp'));
+        $this->assertFalse($accepted('idp-new'));
+
+        // 2. the new certificate is added: both keys work
+        $this->artisan('saml2:update-tenant', ['id' => $id, '--x509certNext' => Utils::formatCert(self::samlKeyPair('idp-new')['cert'], false)])->assertExitCode(0);
+        $this->assertTrue($accepted('idp'));
+        $this->assertTrue($accepted('idp-new'));
+
+        // 3. the identity provider has switched: the new certificate becomes the only one, the old key stops working
+        $this->artisan('saml2:update-tenant', ['id' => $id, '--promote-x509certNext' => true])->assertExitCode(0);
+        $this->assertTrue($accepted('idp-new'));
+        $this->assertFalse($accepted('idp'));
+        $this->assertNull($this->tenant->refresh()->idp_x509_cert_next);
+    }
+
+    public function test_the_old_certificate_can_be_dropped_without_promoting_the_new_one(): void
+    {
+        // the identity provider did not switch after all: the second certificate is removed, the old key stays valid
+        $this->setNextCertificate();
+        $this->artisan('saml2:update-tenant', ['id' => $this->tenant->id, '--clear-x509certNext' => true])->assertExitCode(0);
+
+        $this->postAcs($this->tenant->uuid, $this->samlResponseXml('jdoe', ['encrypt' => false, 'sign' => 'idp-new']))->assertRedirect('http://localhost/error');
+        $this->postAcs($this->tenant->uuid, $this->samlResponseXml('jdoe', ['encrypt' => false, 'sign' => 'idp']))->assertRedirect('http://localhost/dashboard');
     }
 
     /** php-saml with both certificates configured, the way a rollover would be set up. */

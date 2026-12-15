@@ -11,10 +11,42 @@ history of the upstream package; the fork starts with 2.5.1.
 ## [Unreleased]
 
 ### Removed
+- **Breaking:** The `sls` route no longer accepts `POST`, only `GET` (as before 2.5.1). It was added in 2.5.1 (taken from scaler-tech/laravel-saml2),
+  but php-saml reads the logout message only from the query string, so a message in the body of a POST (HTTP-POST binding) was never processed.
+  A `POST` to the route now answers with 405.
 - **Breaking:** Laravel 11 is no longer supported (`illuminate/*` `^12.0 || ^13.0`, Testbench `^10.0 || ^11.0` in the tests). Composer 2.9
   and later blocks every Laravel 11 release because of unpatched security advisories. Whoever uses Laravel 11 stays on 2.x.
 
+### Added
+- **A second certificate for the identity provider (certificate rollover).** A tenant has the new nullable column `idp_x509_cert_next`
+  (migration `2026_12_15_add_idp_x509_cert_next_to_saml2_tenants_table.php`: run `php artisan migrate`). While it is set, a signature of
+  either certificate is accepted (`idp.x509certMulti`), so the identity provider can replace its signing certificate without a gap:
+  1. `saml2:update-tenant <id> --x509certNext=<new certificate>`
+  2. the identity provider switches to the new certificate
+  3. `saml2:update-tenant <id> --promote-x509certNext` (the new certificate becomes `idp_x509_cert`, the old one is dropped)
+
+  `saml2:create-tenant` takes `--x509certNext` as well, `saml2:update-tenant --clear-x509certNext` removes it again (the identity provider did
+  not switch), the tenant list shows it.
+- `saml2:update-tenant` can remove values: `--clear-key`, `--clear-relayStateUrl`, `--clear-metadata` and `--clear-x509certNext`. An option
+  and the option that removes the same value cannot be used together.
+
+### Fixed
+- `saml2:update-tenant`, `saml2:restore-tenant` and `saml2:tenant-credentials` report an `id` that is not a number ("Cannot find a tenant #abc")
+  instead of failing with a `TypeError`.
+- `saml2:delete-tenant` reports an answer that is not the ID of one of the found tenants instead of failing.
+- `login` and `logout` ignore a `returnTo`, `nameId` or `sessionIndex` in the query string that is not a string (`?returnTo[]=x`) instead of
+  answering with an error page.
+- `saml2:delete-tenant <id>` finds a tenant by its ID (the argument of a console command is a string, only an `int` was looked up by `id`). A
+  key that consists of digits is still found.
+- `saml2:create-tenant` stops with the error message when `--nameIdFormat` is not supported, instead of failing with an SQL exception.
+- `Auth::getLastErrorReason()` returns `null` when no error occurred instead of throwing a `TypeError`. With it the ACS flashes
+  `['error' => 'Could not authenticate']` for a message that is processed without an error but does not authenticate (it flashed
+  `['invalid_response']` and logged an exception).
+- `saml2:delete-tenant` reports "permanently deleted" after a forced deletion.
+- `--metadata` keeps values that contain a colon (`homepage:https://example.org/path`).
+
 ### Changed
+- Requires PHP `>=8.3` (was `>=8.4`). The code does not use any PHP 8.4 feature; the tests run on PHP 8.3, 8.4 and 8.5.
 - Requires `onelogin/php-saml` `^4.6.0` (was `^4.3.1`): 4.4 and later use xmlseclibs 4 (security fixes), reject weak encryption by default and read
   an encrypted NameID inside an encrypted assertion, which 4.3 could not.
 
@@ -63,7 +95,7 @@ First release of the fork. It is no longer a drop-in replacement of 24slides/lar
   classes. An existing installation has already created the table: do not run the create migration again (mark it as run), run the
   index migration.
 - The `sls` route accepts `POST` besides `GET` (taken from scaler-tech/laravel-saml2). php-saml reads the logout message only from the
-  query string, so a message in the body of the POST (HTTP-POST binding) is still not processed.
+  query string, so a message in the body of the POST (HTTP-POST binding) is not processed (the `POST` route is removed again in the next release).
 - Refactored the code base: `declare(strict_types=1)`, typed signatures, constructor promotion, `OneLoginBuilder::bootstrap(Tenant $tenant)`
   replaces `withTenant()->bootstrap()`. `Auth` and `OneLogin_Saml2_Auth` are bound per request instead of being singletons.
 - The README is reduced to a pointer to the documentation of 24Slides, the license names the new copyright holder.

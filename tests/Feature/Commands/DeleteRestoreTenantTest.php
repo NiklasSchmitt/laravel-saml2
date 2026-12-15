@@ -41,7 +41,7 @@ class DeleteRestoreTenantTest extends TestCase
 
         $this->artisan('saml2:delete-tenant', ['tenant' => 'university'])
             ->expectsConfirmation('Would you like to forcely delete the tenant #' . $tenant->id . '? It cannot be reverted.', 'yes')
-            ->expectsOutputToContain('The tenant #' . $tenant->id . ' safely deleted.')
+            ->expectsOutputToContain('The tenant #' . $tenant->id . ' permanently deleted.')
             ->assertExitCode(0);
 
         $this->assertNull(Tenant::withTrashed()->find($tenant->id), 'gone for good');
@@ -58,6 +58,21 @@ class DeleteRestoreTenantTest extends TestCase
 
         $this->assertFalse(Tenant::withTrashed()->find($first->id)->trashed());
         $this->assertTrue(Tenant::withTrashed()->find($second->id)->trashed());
+    }
+
+    public function test_it_deletes_nothing_when_the_answer_is_not_one_of_the_found_tenants(): void
+    {
+        $first = $this->createTenant(['key' => 'shared', 'uuid' => '0197a8d0-0000-7000-8000-000000000001']);
+        $second = $this->createTenant(['key' => 'shared', 'uuid' => '0197a8d0-0000-7000-8000-000000000002']);
+
+        $this->artisan('saml2:delete-tenant', ['tenant' => 'shared', '--safe' => true])
+            ->expectsQuestion('We have found several tenants, which one would you like to delete? (enter its ID)', '999')
+            ->expectsOutputToContain('None of the found tenants has the ID "999".')
+            ->doesntExpectOutputToContain('safely deleted')
+            ->assertExitCode(0);
+
+        $this->assertFalse(Tenant::withTrashed()->find($first->id)->trashed());
+        $this->assertFalse(Tenant::withTrashed()->find($second->id)->trashed());
     }
 
     public function test_it_reports_an_unknown_tenant(): void
@@ -77,16 +92,24 @@ class DeleteRestoreTenantTest extends TestCase
 
     public function test_a_tenant_can_be_deleted_by_its_id(): void
     {
-        // the help text says "by ID, key or UUID"; a console argument is always a string, so the id lookup never runs
+        // the help text says "by ID, key or UUID"; a console argument is always a string
         $tenant = $this->createTenant();
 
         $this->artisan('saml2:delete-tenant', ['tenant' => (string) $tenant->id, '--safe' => true]);
 
-        if (!Tenant::withTrashed()->find($tenant->id)->trashed()) {
-            $this->markTestIncomplete('Known problem: findByAnyIdentifier() only looks at the id for an int, the command passes a string.');
-        }
+        $this->assertTrue(Tenant::withTrashed()->find($tenant->id)->trashed());
+    }
+
+    public function test_a_key_that_consists_of_digits_is_found_too(): void
+    {
+        $other = $this->createTenant();
+        $tenant = $this->createTenant(['key' => '4711', 'uuid' => '0195f3a0-0000-7000-8000-000000000001']);
+        $this->assertNotSame(4711, $other->id);
+
+        $this->artisan('saml2:delete-tenant', ['tenant' => '4711', '--safe' => true]);
 
         $this->assertTrue(Tenant::withTrashed()->find($tenant->id)->trashed());
+        $this->assertFalse(Tenant::withTrashed()->find($other->id)->trashed());
     }
 
     // --- restore

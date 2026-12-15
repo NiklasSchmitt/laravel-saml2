@@ -18,7 +18,8 @@ trait ValidatesInput
      */
     protected function resolveNameIdFormat(string $option = 'nameIdFormat')
     {
-        $value = $this->option($option) ?: 'persistent';
+        $given = $this->option($option);
+        $value = is_string($given) && $given !== '' ? $given : 'persistent';
 
         if ($this->validateNameIdFormat($value)) {
             return $value;

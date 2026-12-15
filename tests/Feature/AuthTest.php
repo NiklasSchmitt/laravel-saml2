@@ -112,13 +112,7 @@ class AuthTest extends TestCase
 
     public function test_the_last_error_reason_without_an_error_is_not_a_crash(): void
     {
-        try {
-            $reason = $this->auth()->getLastErrorReason();
-        } catch (\TypeError) {
-            $this->markTestIncomplete('Known problem: getLastErrorReason() is declared ": string" but php-saml returns null when nothing failed.');
-        }
-
-        $this->assertSame('', (string) $reason);
+        $this->assertNull($this->auth()->getLastErrorReason());
     }
 
     public function test_the_login_defaults_do_not_force_or_forbid_the_interaction(): void
@@ -220,14 +214,6 @@ class AuthTest extends TestCase
 
         // the user is always sent to the error route
         $this->assertSame('http://localhost/error', $response->headers->get('Location'));
-
-        if (session('saml2.error') !== ['error' => 'Could not authenticate']) {
-            $this->markTestIncomplete(
-                'Known problem: Auth::getLastErrorReason() is declared ": string" but php-saml has no reason here (null). '
-                . 'The TypeError is caught by the catch-all of the controller, which then flashes ["invalid_response"] and logs "saml2.exception" '
-                . 'instead of flashing ["error" => "Could not authenticate"].'
-            );
-        }
 
         $this->assertSame(['error' => 'Could not authenticate'], session('saml2.error'));
     }

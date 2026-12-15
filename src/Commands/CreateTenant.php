@@ -4,7 +4,6 @@ namespace NiklasSchmitt\Saml2\Commands;
 
 use NiklasSchmitt\Saml2\Helpers\ConsoleHelper;
 use NiklasSchmitt\Saml2\Helpers\Uuid;
-use NiklasSchmitt\Saml2\Models\Tenant;
 use NiklasSchmitt\Saml2\Repositories\TenantRepository;
 
 /**
@@ -14,7 +13,7 @@ use NiklasSchmitt\Saml2\Repositories\TenantRepository;
  */
 class CreateTenant extends \Illuminate\Console\Command
 {
-    use RendersTenants, ValidatesInput;
+    use RendersTenants, ValidatesInput, ReadsInput;
 
     /**
      * The name and signature of the console command.
@@ -29,6 +28,7 @@ class CreateTenant extends \Illuminate\Console\Command
                             { --relayStateUrl= : Redirection URL after successful login }
                             { --nameIdFormat= : Name ID Format ("persistent" by default) }
                             { --x509cert= : x509 certificate (base64) }
+                            { --x509certNext= : Second x509 certificate (base64), accepted next to the first one while the IdP replaces its certificate }
                             { --metadata= : A custom metadata }';
 
     /**
@@ -62,28 +62,28 @@ class CreateTenant extends \Illuminate\Console\Command
      */
     public function handle()
     {
-        if (!$entityId = $this->option('entityId')) {
+        if (!$entityId = $this->stringOption('entityId')) {
             $this->error('Entity ID must be passed as an option --entityId');
             return;
         }
 
-        if (!$loginUrl = $this->option('loginUrl')) {
+        if (!$loginUrl = $this->stringOption('loginUrl')) {
             $this->error('Login URL must be passed as an option --loginUrl');
             return;
         }
 
-        if (!$logoutUrl = $this->option('logoutUrl')) {
+        if (!$logoutUrl = $this->stringOption('logoutUrl')) {
             $this->error('Logout URL must be passed as an option --logoutUrl');
             return;
         }
 
-        if (!$x509cert = $this->option('x509cert')) {
+        if (!$x509cert = $this->stringOption('x509cert')) {
             $this->error('x509 certificate (base64) must be passed as an option --x509cert');
             return;
         }
 
-        $key = $this->option('key');
-        $metadata = ConsoleHelper::stringToArray($this->option('metadata'));
+        $key = $this->stringOption('key');
+        $metadata = ConsoleHelper::stringToArray($this->stringOption('metadata'));
 
         if($key && ($tenant = $this->tenants->findByKey($key))) {
             $this->renderTenants($tenant, 'Already found tenant(s) using this key');
@@ -95,16 +95,20 @@ class CreateTenant extends \Illuminate\Console\Command
             return;
         }
 
-        $class = config('saml2.tenantModel', Tenant::class);
-        $tenant = new $class([
+        if (!$nameIdFormat = $this->resolveNameIdFormat()) {
+            return;
+        }
+
+        $tenant = $this->tenants->make([
             'key' => $key,
             'uuid' => Uuid::uuid7(),
             'idp_entity_id' => $entityId,
             'idp_login_url' => $loginUrl,
             'idp_logout_url' => $logoutUrl,
             'idp_x509_cert' => $x509cert,
-            'relay_state_url' => $this->option('relayStateUrl'),
-            'name_id_format' => $this->resolveNameIdFormat(),
+            'idp_x509_cert_next' => $this->stringOption('x509certNext'),
+            'relay_state_url' => $this->stringOption('relayStateUrl'),
+            'name_id_format' => $nameIdFormat,
             'metadata' => $metadata,
         ]);
 

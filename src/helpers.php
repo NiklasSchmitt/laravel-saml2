@@ -7,7 +7,7 @@ if (!function_exists('saml_url'))
      *
      * @param string $path
      * @param string|null $uuid A tenant UUID.
-     * @param array $parameters
+     * @param array<string, mixed> $parameters
      * @param bool $secure
      *
      * @return string
@@ -33,7 +33,7 @@ if (!function_exists('saml_route'))
      *
      * @param string $name
      * @param string|null $uuid A tenant UUID.
-     * @param array $parameters
+     * @param array<string, mixed> $parameters
      *
      * @return string
      */

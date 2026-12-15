@@ -15,14 +15,13 @@ trait RendersTenants
     /**
      * Render tenants in a table.
      *
-     * @param \NiklasSchmitt\Saml2\Models\Tenant|\Illuminate\Support\Collection $tenants
+     * @param \NiklasSchmitt\Saml2\Models\Tenant|\Illuminate\Support\Collection<int, \NiklasSchmitt\Saml2\Models\Tenant> $tenants
      * @param string|null $title
      *
      * @return void
      */
     protected function renderTenants($tenants, ?string $title = null)
     {
-        /** @var \NiklasSchmitt\Saml2\Models\Tenant[]|\Illuminate\Database\Eloquent\Collection $tenants */
         $tenants = $tenants instanceof Tenant
             ? collect([$tenants])
             : $tenants;
@@ -30,12 +29,14 @@ trait RendersTenants
         $headers = ['Column', 'Value'];
         $columns = [];
 
-        foreach ($tenants as $tenant) {
+        $last = $tenants->count() - 1;
+
+        foreach ($tenants->values() as $position => $tenant) {
             foreach ($this->getTenantColumns($tenant) as $column => $value) {
                 $columns[] = [$column, $value ?: '(empty)'];
             }
 
-            if($tenants->last()->id !== $tenant->id) {
+            if($position !== $last) {
                 $columns[] = new \Symfony\Component\Console\Helper\TableSeparator();
             }
         }
@@ -52,7 +53,7 @@ trait RendersTenants
      *
      * @param \NiklasSchmitt\Saml2\Models\Tenant $tenant
      *
-     * @return array
+     * @return array<string, int|string|null>
      */
     protected function getTenantColumns(Tenant $tenant)
     {
@@ -66,6 +67,7 @@ trait RendersTenants
             'Relay State URL' => $tenant->relay_state_url,
             'Name ID format' => $tenant->name_id_format,
             'x509 cert' => Str::limit($tenant->idp_x509_cert, 50),
+            'x509 cert (next)' => $tenant->idp_x509_cert_next ? Str::limit($tenant->idp_x509_cert_next, 50) : null,
             'Metadata' => $this->renderArray($tenant->metadata ?: []),
             'Created' => $tenant->created_at->toDateTimeString(),
             'Updated' => $tenant->updated_at->toDateTimeString(),
@@ -96,7 +98,7 @@ trait RendersTenants
     /**
      * Print an array to a string.
      *
-     * @param array $array
+     * @param array<int|string, mixed> $array
      *
      * @return string
      */

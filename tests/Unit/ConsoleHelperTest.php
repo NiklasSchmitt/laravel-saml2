@@ -29,6 +29,14 @@ class ConsoleHelperTest extends TestCase
         );
     }
 
+    public function test_a_value_may_contain_the_delimiter(): void
+    {
+        $this->assertSame(
+            ['homepage' => 'https://example.org:8443/path'],
+            ConsoleHelper::stringToArray('homepage:https://example.org:8443/path')
+        );
+    }
+
     public function test_a_list_of_values(): void
     {
         $this->assertSame(['value1', 'value2', 'value3'], ConsoleHelper::stringToArray('value1,value2,value3'));

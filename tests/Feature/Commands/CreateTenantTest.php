@@ -100,12 +100,8 @@ class CreateTenantTest extends TestCase
 
     public function test_it_refuses_an_unsupported_name_id_format(): void
     {
-        try {
-            $this->artisan('saml2:create-tenant', $this->tenantOptions(['--nameIdFormat' => 'bogus']))
-                ->expectsOutputToContain('Name ID format is invalid');
-        } catch (\Illuminate\Database\QueryException) {
-            $this->markTestIncomplete('Known problem: handle() goes on after resolveNameIdFormat() returned null and the insert fails (name_id_format is NOT NULL).');
-        }
+        $this->artisan('saml2:create-tenant', $this->tenantOptions(['--nameIdFormat' => 'bogus']))
+            ->expectsOutputToContain('Name ID format is invalid');
 
         $this->assertSame(0, Tenant::count(), 'nothing is created with an invalid format');
     }
@@ -117,5 +113,57 @@ class CreateTenantTest extends TestCase
         $this->artisan('saml2:create-tenant', $this->tenantOptions())->assertExitCode(0);
 
         $this->assertInstanceOf(CustomTenant::class, CustomTenant::query()->sole());
+    }
+
+    public function test_it_stores_a_second_certificate(): void
+    {
+        $this->artisan('saml2:create-tenant', [
+            '--entityId' => 'https://idp.example.org/idp',
+            '--loginUrl' => 'https://idp.example.org/sso',
+            '--logoutUrl' => 'https://idp.example.org/slo',
+            '--x509cert' => 'FirstCertificate',
+            '--x509certNext' => 'SecondCertificate',
+        ])->assertExitCode(0);
+
+        $tenant = Tenant::sole();
+        $this->assertSame('FirstCertificate', $tenant->idp_x509_cert);
+        $this->assertSame('SecondCertificate', $tenant->idp_x509_cert_next);
+    }
+
+    public function test_the_second_certificate_is_optional(): void
+    {
+        $this->artisan('saml2:create-tenant', [
+            '--entityId' => 'https://idp.example.org/idp',
+            '--loginUrl' => 'https://idp.example.org/sso',
+            '--logoutUrl' => 'https://idp.example.org/slo',
+            '--x509cert' => 'FirstCertificate',
+        ])->assertExitCode(0);
+
+        $this->assertNull(Tenant::sole()->idp_x509_cert_next);
+    }
+
+    public function test_an_empty_option_counts_as_missing(): void
+    {
+        $this->artisan('saml2:create-tenant', [
+            '--entityId' => '',
+            '--loginUrl' => 'https://idp.example.org/sso',
+            '--logoutUrl' => 'https://idp.example.org/slo',
+            '--x509cert' => 'MIICertificate',
+        ])->expectsOutputToContain('Entity ID must be passed')->assertExitCode(0);
+
+        $this->assertSame(0, Tenant::count());
+    }
+
+    public function test_an_empty_key_is_stored_as_no_key(): void
+    {
+        $this->artisan('saml2:create-tenant', [
+            '--entityId' => 'https://idp.example.org/idp',
+            '--loginUrl' => 'https://idp.example.org/sso',
+            '--logoutUrl' => 'https://idp.example.org/slo',
+            '--x509cert' => 'MIICertificate',
+            '--key' => '',
+        ])->assertExitCode(0);
+
+        $this->assertNull(Tenant::sole()->key);
     }
 }

@@ -85,6 +85,16 @@ class LoginLogoutTest extends TestCase
         $this->assertSame('http://localhost/profile', $this->redirectQuery($response, self::IDP_LOGIN_URL)['RelayState']);
     }
 
+    public function test_a_return_to_that_is_not_a_string_is_ignored(): void
+    {
+        // "?returnTo[]=x" is an array: php-saml can not use it (it used to be a TypeError, an error page)
+        $login = $this->get('/saml2/' . $this->tenant->uuid . '/login?returnTo[]=x');
+        $this->assertStringStartsWith(self::IDP_LOGIN_URL . '?', $login->headers->get('Location'));
+
+        $logout = $this->get('/saml2/' . $this->tenant->uuid . '/logout?returnTo[]=x&nameId[]=y&sessionIndex[]=z');
+        $this->assertStringStartsWith(self::IDP_LOGOUT_URL . '?', $logout->headers->get('Location'));
+    }
+
     public function test_login_uses_the_relay_state_url_of_the_tenant(): void
     {
         $this->tenant->forceFill(['relay_state_url' => 'http://localhost/start'])->save();

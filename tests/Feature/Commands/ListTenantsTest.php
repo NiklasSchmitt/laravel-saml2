@@ -86,6 +86,7 @@ class ListTenantsTest extends TestCase
                 ['Relay State URL', '(empty)'],
                 ['Name ID format', 'persistent'],
                 ['x509 cert', str_repeat('A', 50) . '...'],
+                ['x509 cert (next)', '(empty)'],
                 ['Metadata', 'department: it' . PHP_EOL . 'campus: main'],
                 ['Created', '2026-01-02 03:04:05'],
                 ['Updated', '2026-01-02 03:04:05'],
@@ -127,5 +128,14 @@ class ListTenantsTest extends TestCase
 
         $this->artisan('saml2:tenant-credentials', ['id' => $tenant->id])
             ->expectsOutputToContain('2026-02-03 04:05:06');
+    }
+
+    public function test_the_second_certificate_is_shown(): void
+    {
+        $tenant = $this->createTenant(['idp_x509_cert_next' => str_repeat('B', 60)]);
+
+        $this->artisan('saml2:tenant-credentials', ['id' => $tenant->id])
+            ->expectsOutputToContain(str_repeat('B', 50) . '...')
+            ->assertExitCode(0);
     }
 }

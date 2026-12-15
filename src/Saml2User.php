@@ -9,6 +9,7 @@ use NiklasSchmitt\Saml2\Models\Tenant;
 
 class Saml2User
 {
+    /** @var array<string, array<int, string>|null> */
     protected array $parsedAttributes = [];
 
     public function __construct(
@@ -23,6 +24,9 @@ class Saml2User
         return $this->auth->getNameId();
     }
 
+    /**
+     * @return array<string, array<int, string>>
+     */
     public function getAttributes(): array
     {
         return $this->auth->getAttributes();
@@ -33,13 +37,16 @@ class Saml2User
      *
      * @param string $name The requested attribute of the user.
      *
-     * @return array|null Requested SAML attribute ($name).
+     * @return array<int, string>|null Requested SAML attribute ($name).
      */
     public function getAttribute(string $name): ?array
     {
         return $this->auth->getAttribute($name);
     }
 
+    /**
+     * @return array<string, array<int, string>>
+     */
     public function getAttributesWithFriendlyName(): array
     {
         return $this->auth->getAttributesWithFriendlyName();
@@ -80,7 +87,7 @@ class Saml2User
      * @param string $samlAttribute
      * @param string $propertyName
      *
-     * @return array|null
+     * @return array<int, string>|null
      */
     public function parseUserAttribute(?string $samlAttribute = null, ?string $propertyName = null): ?array
     {
@@ -98,7 +105,7 @@ class Saml2User
     /**
      * Parse the SAML attributes and add them to this user.
      *
-     * @param array $attributes Array of properties which need to be parsed, like ['email' => 'urn:oid:0.9.2342.19200300.100.1.3']
+     * @param array<string, string> $attributes Array of properties which need to be parsed, like ['email' => 'urn:oid:0.9.2342.19200300.100.1.3']
      *
      * @return void
      */
@@ -109,11 +116,17 @@ class Saml2User
         }
     }
 
+    /**
+     * @return array<string, array<int, string>|null>
+     */
     public function getParsedAttributes(): array
     {
         return $this->parsedAttributes;
     }
 
+    /**
+     * @return array<int, string>|null
+     */
     public function getParsedAttribute(string $propertyName): ?array
     {
         return $this->parsedAttributes[$propertyName] ?? null;

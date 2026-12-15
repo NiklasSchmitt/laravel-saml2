@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NiklasSchmitt\Saml2\Http\Middleware;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use NiklasSchmitt\Saml2\Models\Tenant;
 use NiklasSchmitt\Saml2\OneLoginBuilder;
@@ -19,7 +20,7 @@ class ResolveTenant
     {
     }
 
-    public function handle($request, \Closure $next): mixed
+    public function handle(Request $request, \Closure $next): mixed
     {
         $tenant = $this->resolveTenant($request);
 
@@ -41,7 +42,7 @@ class ResolveTenant
         return $next($request);
     }
 
-    protected function resolveTenant($request): ?Tenant
+    protected function resolveTenant(Request $request): ?Tenant
     {
         $uuid = $request->route('uuid');
 

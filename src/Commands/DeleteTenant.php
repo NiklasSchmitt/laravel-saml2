@@ -11,7 +11,7 @@ use NiklasSchmitt\Saml2\Repositories\TenantRepository;
  */
 class DeleteTenant extends \Illuminate\Console\Command
 {
-    use RendersTenants;
+    use RendersTenants, ReadsInput;
 
     /**
      * The name and signature of the console command.
@@ -52,23 +52,32 @@ class DeleteTenant extends \Illuminate\Console\Command
      */
     public function handle()
     {
-        $tenants = $this->tenants->findByAnyIdentifier($this->argument('tenant'), false);
+        $identifier = $this->stringArgument('tenant');
+        $tenants = $this->tenants->findByAnyIdentifier($identifier, false);
 
         if($tenants->isEmpty()) {
-            $this->error('Cannot find a matching tenant by "' . $this->argument('tenant') . '" identifier');
+            $this->error('Cannot find a matching tenant by "' . $identifier . '" identifier');
             return;
         }
 
         $this->renderTenants($tenants, 'Found tenant(s)');
 
+        $answer = null;
+
         if($tenants->count() > 1) {
-            $deletingId = $this->ask('We have found several tenants, which one would you like to delete? (enter its ID)');
+            $answer = $this->ask('We have found several tenants, which one would you like to delete? (enter its ID)');
+            $tenant = $tenants->firstWhere('id', $answer);
         }
         else {
-            $deletingId = $tenants->first()->id;
+            $tenant = $tenants->first();
         }
 
-        $tenant = $tenants->firstWhere('id', $deletingId);
+        if(!$tenant) {
+            $this->error('None of the found tenants has the ID "' . $answer . '".');
+            return;
+        }
+
+        $deletingId = $tenant->id;
 
         if($this->option('safe')) {
             $tenant->delete();
@@ -85,6 +94,6 @@ class DeleteTenant extends \Illuminate\Console\Command
 
         $tenant->forceDelete();
 
-        $this->info('The tenant #' . $deletingId . ' safely deleted.');
+        $this->info('The tenant #' . $deletingId . ' permanently deleted.');
     }
 }

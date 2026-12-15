@@ -15,6 +15,8 @@ use NiklasSchmitt\Saml2\Tests\TestCase;
  */
 class MigrationTest extends TestCase
 {
+    private const NEXT_CERT_MIGRATION = '2026_12_15_add_idp_x509_cert_next_to_saml2_tenants_table.php';
+
     private function migration(string $file): Migration
     {
         return require __DIR__ . '/../../database/migrations/' . $file;
@@ -37,7 +39,7 @@ class MigrationTest extends TestCase
         $columns = $this->columns();
 
         $this->assertSame(
-            ['id', 'uuid', 'key', 'idp_entity_id', 'idp_login_url', 'idp_logout_url', 'idp_x509_cert', 'metadata', 'name_id_format', 'relay_state_url', 'created_at', 'updated_at', 'deleted_at'],
+            ['id', 'uuid', 'key', 'idp_entity_id', 'idp_login_url', 'idp_logout_url', 'idp_x509_cert', 'metadata', 'name_id_format', 'relay_state_url', 'created_at', 'updated_at', 'deleted_at', 'idp_x509_cert_next'],
             array_keys($columns)
         );
     }
@@ -47,7 +49,7 @@ class MigrationTest extends TestCase
         $nullable = array_keys(array_filter($this->columns(), fn (array $column) => $column['nullable']));
         sort($nullable);
 
-        $this->assertSame(['created_at', 'deleted_at', 'key', 'relay_state_url', 'updated_at'], $nullable);
+        $this->assertSame(['created_at', 'deleted_at', 'idp_x509_cert_next', 'key', 'relay_state_url', 'updated_at'], $nullable);
     }
 
     public function test_the_name_id_format_defaults_to_persistent(): void
@@ -72,6 +74,9 @@ class MigrationTest extends TestCase
 
     public function test_the_migrations_can_be_rolled_back_and_run_again(): void
     {
+        $this->migration(self::NEXT_CERT_MIGRATION)->down();
+        $this->assertFalse(Schema::hasColumn('saml2_tenants', 'idp_x509_cert_next'));
+
         $this->migration('2026_03_18_add_index_to_saml2_tenants_table.php')->down();
         $this->assertFalse(collect(Schema::getIndexes('saml2_tenants'))->pluck('name')->contains('saml2_tenants_uuid_unique'));
 
@@ -80,7 +85,9 @@ class MigrationTest extends TestCase
 
         $this->migration('2026_03_17_create_saml2_tenants_table.php')->up();
         $this->migration('2026_03_18_add_index_to_saml2_tenants_table.php')->up();
+        $this->migration(self::NEXT_CERT_MIGRATION)->up();
         $this->assertTrue(Schema::hasTable('saml2_tenants'));
+        $this->assertTrue(Schema::hasColumn('saml2_tenants', 'idp_x509_cert_next'));
         $this->assertTrue(collect(Schema::getIndexes('saml2_tenants'))->pluck('name')->contains('saml2_tenants_uuid_unique'));
     }
 
@@ -146,10 +153,23 @@ class MigrationTest extends TestCase
         $this->migration('2026_03_18_add_index_to_saml2_tenants_table.php')->up();
     }
 
+    public function test_the_next_certificate_migration_adds_an_empty_column_and_keeps_the_data(): void
+    {
+        $this->createLegacyTable();
+
+        $this->migration(self::NEXT_CERT_MIGRATION)->up();
+
+        $row = DB::table('saml2_tenants')->first();
+        $this->assertNull($row->idp_x509_cert_next);
+        $this->assertSame('c', $row->idp_x509_cert);
+        $this->assertSame('old', $row->key);
+    }
+
     public function test_the_columns_of_the_new_create_migration_are_those_of_the_older_versions(): void
     {
         $current = $this->columns();
         $this->createLegacyTable();
+        $this->migration(self::NEXT_CERT_MIGRATION)->up();
         $legacy = $this->columns();
 
         ksort($current);

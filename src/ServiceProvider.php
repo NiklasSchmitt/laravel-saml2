@@ -22,7 +22,7 @@ class ServiceProvider extends \Illuminate\Support\ServiceProvider
 
     protected function bootRoutes(): void
     {
-        if ((bool) $this->app['config']->get('saml2.useRoutes', true)) {
+        if ((bool) config('saml2.useRoutes', true)) {
             $this->loadRoutesFrom(__DIR__ . '/Http/routes.php');
         }
     }
@@ -52,7 +52,7 @@ class ServiceProvider extends \Illuminate\Support\ServiceProvider
 
     protected function bootMiddleware(): void
     {
-        $this->app['router']->aliasMiddleware('saml2.resolveTenant', \NiklasSchmitt\Saml2\Http\Middleware\ResolveTenant::class);
+        $this->app->make('router')->aliasMiddleware('saml2.resolveTenant', \NiklasSchmitt\Saml2\Http\Middleware\ResolveTenant::class);
     }
 
     protected function loadMigrations(): void

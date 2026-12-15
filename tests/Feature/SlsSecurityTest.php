@@ -124,6 +124,21 @@ class SlsSecurityTest extends TestCase
         Event::assertDispatched(SignedOut::class);
     }
 
+    public function test_a_logout_request_signed_with_the_second_certificate_of_the_tenant_is_accepted(): void
+    {
+        // rollover: the identity provider already signs with its new key
+        config(['saml2.security.wantMessagesSigned' => true]);
+        $this->assertRefused($this->getSignedSls('SAMLRequest', $this->logoutRequestXml('jdoe'), 'idp-new'));
+
+        $this->tenant->forceFill(['idp_x509_cert_next' => \OneLogin\Saml2\Utils::formatCert(self::samlKeyPair('idp-new')['cert'], false)])->save();
+        Event::fake([SignedOut::class]);
+
+        $response = $this->getSignedSls('SAMLRequest', $this->logoutRequestXml('jdoe'), 'idp-new');
+
+        $this->assertStringStartsWith(self::IDP_LOGOUT_URL . '?', $response->headers->get('Location'));
+        Event::assertDispatched(SignedOut::class);
+    }
+
     public function test_a_logout_request_signed_by_somebody_else_is_refused(): void
     {
         config(['saml2.security.wantMessagesSigned' => true]);
