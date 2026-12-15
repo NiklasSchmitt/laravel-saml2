@@ -11,5 +11,5 @@ Route::group([
     Route::get('/{uuid}/login', [Saml2Controller::class, 'login'])->name('saml.login');
     Route::get('/{uuid}/metadata', [Saml2Controller::class, 'metadata'])->name('saml.metadata');
     Route::post('/{uuid}/acs', [Saml2Controller::class, 'acs'])->name('saml.acs');
-    Route::match(['GET', 'POST'], '/{uuid}/sls', [Saml2Controller::class, 'sls'])->name('saml.sls');
+    Route::get('/{uuid}/sls', [Saml2Controller::class, 'sls'])->name('saml.sls');
 });

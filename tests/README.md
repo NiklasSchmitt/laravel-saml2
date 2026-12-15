@@ -22,7 +22,7 @@ composer install
 composer test
 ```
 
-Needs PHP 8.4+ with `openssl`, `dom` and `pdo_sqlite` (the database is in memory). No Docker needed.
+Needs PHP 8.3+ with `openssl`, `dom` and `pdo_sqlite` (the database is in memory). No Docker needed.
 
 ## Code coverage (optional, local only)
 
@@ -55,6 +55,6 @@ switched off because protected methods are extension points. The report is writt
 In CI there is no need for the image: set up PHP with PCOV there (e.g. `shivammathur/setup-php` with
 `coverage: pcov`) and run `vendor/bin/phpunit --coverage-text`.
 
-The GitHub Actions workflow (`.github/workflows/tests.yml`) runs the tests for PHP 8.4/8.5 x Laravel 12/13 x
+The GitHub Actions workflow (`.github/workflows/tests.yml`) runs the tests for PHP 8.3/8.4/8.5 x Laravel 12/13 x
 `prefer-lowest`/`prefer-stable`, measures the coverage with PCOV and fails below 95 % line coverage
 (`php tests/bin/check-coverage.php coverage.xml 95`), and audits the dependencies.

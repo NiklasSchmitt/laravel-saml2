@@ -101,28 +101,18 @@ class SlsTest extends TestCase
         Event::assertNotDispatched(SignedOut::class);
     }
 
-    public function test_the_route_accepts_post_but_php_saml_reads_the_message_from_the_query(): void
+    public function test_the_route_does_not_accept_post(): void
     {
-        // HTTP-POST binding (the message in the body) is not supported by processSLO(): it only looks at $_GET
+        // HTTP-POST binding (the message in the body) is not supported: php-saml's processSLO() only looks at $_GET
+        Event::fake([SignedOut::class]);
         $encoded = base64_encode($this->logoutRequestXml('jdoe'));
         $_POST['SAMLRequest'] = $encoded;
 
-        $response = $this->post('/saml2/' . $this->tenant->uuid . '/sls', ['SAMLRequest' => $encoded, 'RelayState' => 'http://localhost/']);
+        $this->post('/saml2/' . $this->tenant->uuid . '/sls', ['SAMLRequest' => $encoded, 'RelayState' => 'http://localhost/'])
+            ->assertStatus(405);
 
-        $response->assertRedirect('http://localhost/error');
-        $response->assertSessionHas('saml2.error');
         unset($_POST['SAMLRequest']);
-    }
-
-    public function test_a_post_with_the_message_in_the_query_is_handled(): void
-    {
-        $encoded = base64_encode(gzdeflate($this->logoutRequestXml('jdoe')));
-        $_GET['SAMLRequest'] = $encoded;
-        $_GET['RelayState'] = 'http://localhost/';
-
-        $response = $this->post('/saml2/' . $this->tenant->uuid . '/sls?' . http_build_query(['SAMLRequest' => $encoded, 'RelayState' => 'http://localhost/']));
-
-        $this->assertStringStartsWith(self::IDP_LOGOUT_URL . '?', $response->headers->get('Location'));
+        Event::assertNotDispatched(SignedOut::class);
     }
 
     public function test_the_sls_of_an_unknown_tenant_is_not_found(): void
