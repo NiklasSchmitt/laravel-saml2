@@ -18,13 +18,17 @@
     "require": {
         "php": ">=8.4",
         "ext-openssl": "*",
-        "illuminate/console": "^11.0 || ^12.0 || ^13.0",
-        "illuminate/database": "^11.0 || ^12.0 || ^13.0",
-        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
-        "onelogin/php-saml": "^4.3.1"
+        "illuminate/console": "^12.0 || ^13.0",
+        "illuminate/database": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "onelogin/php-saml": "^4.6.0"
     },
     "require-dev": {
-        "squizlabs/php_codesniffer": "^4.0.0"
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "squizlabs/php_codesniffer": "^4.0.0",
+        "infection/infection": "^0.35.8",
+        "larastan/larastan": "^3.13"
     },
     "autoload": {
         "psr-4": {
@@ -45,13 +49,35 @@
         }
     },
     "conflict": {
-        "onelogin/php-saml": "<4.3.1",
+        "onelogin/php-saml": "<4.6.0",
         "scaler-tech/laravel-saml2": "*"
     },
     "replace": {
         "24slides/laravel-saml2": "*"
     },
-
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts": {
+        "test": "phpunit",
+        "test:coverage-image": "docker build -t saml2-php84-pcov tests/docker",
+        "test:coverage": [
+            "@test:coverage-image",
+            "docker run --rm -u $(id -u):$(id -g) -v \"$PWD\":/app -w /app saml2-php84-pcov php -d pcov.enabled=1 -d pcov.directory=/app/src vendor/bin/phpunit --coverage-text --coverage-filter src"
+        ],
+        "test:mutation": [
+            "@test:coverage-image",
+            "docker run --rm -u $(id -u):$(id -g) -v \"$PWD\":/app -w /app saml2-php84-pcov php -d pcov.enabled=1 -d pcov.directory=/app/src vendor/bin/infection --threads=4 --no-progress --show-mutations=0 --initial-tests-php-options=\"-d pcov.enabled=1 -d pcov.directory=/app/src\""
+        ],
+        "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NiklasSchmitt\\Saml2\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "infection/extension-installer": true
+        }
+    }
 }

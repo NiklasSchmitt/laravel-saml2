@@ -1,0 +1,10 @@
+# Minimal OpenSSL configuration for the key pairs of the tests: PHP builds without a system openssl.cnf
+# (e.g. static binaries) can not create a certificate request otherwise.
+[req]
+distinguished_name = req_distinguished_name
+x509_extensions = v3_ca
+
+[req_distinguished_name]
+
+[v3_ca]
+basicConstraints = critical, CA:TRUE

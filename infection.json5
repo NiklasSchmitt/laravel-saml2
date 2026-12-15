@@ -1,0 +1,24 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"]
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    "logs": {
+        "text": ".infection/infection.log",
+        "summary": ".infection/summary.log",
+        "json": ".infection/infection.json"
+    },
+    "tmpDir": ".infection/tmp",
+    "mutators": {
+        "@default": true,
+        // The visibility of protected methods is an extension point for applications that subclass the controller,
+        // the builder or the commands. A test can not (and should not) tell protected from private there.
+        "ProtectedVisibility": false,
+        "PublicVisibility": false
+    },
+    "minMsi": 90,
+    "minCoveredMsi": 90
+}

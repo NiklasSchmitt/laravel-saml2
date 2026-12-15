@@ -1,0 +1,79 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/DeleteTenant.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Commands/RendersTenants.php
+
+		-
+			message: '#^Call to preg_quote\(\) is missing delimiter / to be effective\.$#'
+			identifier: argument.invalidPregQuote
+			count: 1
+			path: src/Helpers/ConsoleHelper.php
+
+		-
+			message: '#^Method NiklasSchmitt\\Saml2\\Http\\Controllers\\Saml2Controller\:\:metadata\(\) should return Illuminate\\Support\\Facades\\Response but returns Illuminate\\Http\\Response\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Http/Controllers/Saml2Controller.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$request with type NiklasSchmitt\\Saml2\\Http\\Controllers\\Illuminate\\Http\\Request is not subtype of native type Illuminate\\Http\\Request\.$#'
+			identifier: parameter.phpDocType
+			count: 2
+			path: src/Http/Controllers/Saml2Controller.php
+
+		-
+			message: '#^Parameter \$request of method NiklasSchmitt\\Saml2\\Http\\Controllers\\Saml2Controller\:\:login\(\) has invalid type NiklasSchmitt\\Saml2\\Http\\Controllers\\Illuminate\\Http\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Http/Controllers/Saml2Controller.php
+
+		-
+			message: '#^Parameter \$request of method NiklasSchmitt\\Saml2\\Http\\Controllers\\Saml2Controller\:\:logout\(\) has invalid type NiklasSchmitt\\Saml2\\Http\\Controllers\\Illuminate\\Http\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Http/Controllers/Saml2Controller.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Http/Middleware/ResolveTenant.php
+
+		-
+			message: '#^PHPDoc type array of property NiklasSchmitt\\Saml2\\Models\\Tenant\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/Models/Tenant.php
+
+		-
+			message: '#^PHPDoc type array of property NiklasSchmitt\\Saml2\\Models\\Tenant\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/Models/Tenant.php
+
+		-
+			message: '#^Method NiklasSchmitt\\Saml2\\Repositories\\TenantRepository\:\:findById\(\) should return NiklasSchmitt\\Saml2\\Models\\Tenant\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repositories/TenantRepository.php
+
+		-
+			message: '#^Method NiklasSchmitt\\Saml2\\Repositories\\TenantRepository\:\:findByKey\(\) should return NiklasSchmitt\\Saml2\\Models\\Tenant\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repositories/TenantRepository.php
+
+		-
+			message: '#^Method NiklasSchmitt\\Saml2\\Repositories\\TenantRepository\:\:findByUUID\(\) should return NiklasSchmitt\\Saml2\\Models\\Tenant\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repositories/TenantRepository.php
